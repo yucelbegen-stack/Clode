@@ -27,7 +27,7 @@ function chromaKeyGray(img) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     const avg = (r + g + b) / 3;
     const spread = Math.abs(r - avg) + Math.abs(g - avg) + Math.abs(b - avg);
-    if (spread < 25 && avg > 170 && avg < 250) {
+    if (spread < 30 && avg > 150 && avg < 255) {
       d[i + 3] = 0;
     }
   }
@@ -37,19 +37,21 @@ function chromaKeyGray(img) {
 
 // ------------------------------------------------------------------ sprite sheet renderer
 // cols/rows grid: frameIdx goes left-to-right, top-to-bottom
-function drawSprite(g, img, frameIdx, cols, x, y, scale, flip, rows) {
+function drawSprite(g, img, frameIdx, cols, x, y, scale, flip, rows, inset) {
   if (!img) return;
   const r = rows || 1;
   const fw = img.width / cols;
   const fh = img.height / r;
   const col = frameIdx % cols;
   const row = Math.floor(frameIdx / cols) % r;
-  const sx = col * fw, sy = row * fh;
-  const dw = fw * scale, dh = fh * scale;
+  const ins = inset || 0;
+  const sx = col * fw + ins, sy = row * fh + ins;
+  const sw = fw - ins * 2, sh = fh - ins * 2;
+  const dw = sw * scale, dh = sh * scale;
   g.save();
   g.translate(x, y);
   if (flip) g.scale(-1, 1);
-  g.drawImage(img, sx, sy, fw, fh, -dw / 2, -dh, dw, dh);
+  g.drawImage(img, sx, sy, sw, sh, -dw / 2, -dh, dw, dh);
   g.restore();
 }
 
@@ -383,18 +385,18 @@ function kisScene3(g, t) {
       g.drawImage(img, W / 2 - cw / 2 + 40, 1250 - ch / 2, cw, ch);
     }
 
-    // father scraping animation — positioned at windshield
+    // father scraping animation — feet on ground beside car
     const frame = Math.floor(lt * 3) % 4;
-    drawSprite(g, KIS.c01_baba_kazima, frame, 4, 480, 1300, 0.42, false);
+    drawSprite(g, KIS.c01_baba_kazima, frame, 4, 480, 1430, 0.42, false);
 
     // son watching from behind
     if (KIS.c02_ogul_kos) {
-      drawSprite(g, KIS.c02_ogul_kos, 0, 4, 260, 1310, 0.30, false);
+      drawSprite(g, KIS.c02_ogul_kos, 0, 4, 260, 1440, 0.30, false);
     }
 
     // breath vapor from father and son
-    breathVapor(g, 500, 1030, t, 42);
-    breathVapor(g, 270, 1110, t, 43);
+    breathVapor(g, 500, 1170, t, 42);
+    breathVapor(g, 270, 1250, t, 43);
 
     blueHour(g, 0.15);
     lampLight(g, 155, 850, 500);
@@ -427,14 +429,14 @@ function kisScene4(g, t) {
       g.drawImage(img, W / 2 - cw / 2, 1270 - ch / 2, cw, ch);
     }
 
-    // mother walking right toward car
+    // mother walking right toward car — feet on ground
     const anneX = 100 + lt * 160;
     const frame = Math.floor(lt * 4) % 4;
-    drawSprite(g, KIS.c03_anne_yuru, frame, 4, anneX, 1330, 0.43, false);
+    drawSprite(g, KIS.c03_anne_yuru, frame, 4, anneX, 1420, 0.43, false);
 
     // steam from teapot
-    steamCloud(g, anneX + 15, 1120, t, 77, 5, 20);
-    breathVapor(g, anneX, 1080, t, 88);
+    steamCloud(g, anneX + 15, 1210, t, 77, 5, 20);
+    breathVapor(g, anneX, 1160, t, 88);
 
     blueHour(g, 0.14);
     lampLight(g, 155, 850, 500);
@@ -636,8 +638,8 @@ function kisScene8(g, t) {
   });
   winterGround(g);
 
-  // car accelerating away to the left
-  const carX = 580 - MK8.pos(lt) * ppm;
+  // car accelerating away to the right (forward)
+  const carX = 580 + MK8.pos(lt) * ppm;
   if (carX > -300 && carX < W + 300) {
     drawCar(g, {
       kind: 'sedan', color: 'red',
@@ -646,10 +648,10 @@ function kisScene8(g, t) {
     });
   }
 
-  // celebration sprites (standing, behind where car was)
+  // celebration sprites (standing where pushers were, left side)
   if (lt > 1.0) {
     const celFrame = Math.floor((lt - 1.0) * 3) % 4;
-    drawSprite(g, KIS.c15_sevinc, celFrame, 4, 700, 1340, 0.38, false);
+    drawSprite(g, KIS.c15_sevinc, celFrame, 4, 300, 1340, 0.38, false, 1, 6);
   }
 
   // victory flash
@@ -734,8 +736,8 @@ function kisScene10(g, t) {
     const foxFrame = foxLt < 1.5 ? (foxLt < 0.8 ? 0 : 1) : 2 + Math.floor((foxLt - 1.5) * 4) % 4;
     const foxX = 180;
     const foxY = 1520;
-    const foxScale = 0.25;
-    drawSprite(g, KIS.c13_tilki, clamp(Math.floor(foxFrame), 0, 5), 6, foxX, foxY, foxScale, false);
+    const foxScale = 0.38;
+    drawSprite(g, KIS.c13_tilki, clamp(Math.floor(foxFrame), 0, 5), 6, foxX, foxY, foxScale, false, 1, 6);
   }
 
   // morning warmth
@@ -791,7 +793,7 @@ function kisScene11(g, t) {
       { col: 2, x: W / 2 + 280, label: 'OĞUL' },
     ];
 
-    const fadeIn = easeOut(seg(lt, 0, 0.3));
+    const fadeIn = 0.3 + 0.7 * easeOut(seg(lt, 0, 0.2));
     for (const p of portraits) {
       const sx = p.col * fw + inset;
       const sy = row * fh + inset;
