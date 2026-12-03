@@ -27,7 +27,7 @@ function chromaKeyGray(img) {
     const r = d[i], g = d[i + 1], b = d[i + 2];
     const avg = (r + g + b) / 3;
     const spread = Math.abs(r - avg) + Math.abs(g - avg) + Math.abs(b - avg);
-    if (spread < 18 && avg > 185 && avg < 245) {
+    if (spread < 25 && avg > 170 && avg < 250) {
       d[i + 3] = 0;
     }
   }
@@ -55,17 +55,30 @@ function drawSprite(g, img, frameIdx, cols, x, y, scale, flip, rows) {
 
 // winter ground: cover villageWorld green areas with snow
 function winterGround(g) {
-  // cover road verge and grass with snow
-  const grad = g.createLinearGradient(0, 1250, 0, H);
+  // cover green poplars/trees in mid-ground (y 780-1120)
+  const treeGrad = g.createLinearGradient(0, 780, 0, 1120);
+  treeGrad.addColorStop(0, 'rgba(210,215,210,0)');
+  treeGrad.addColorStop(0.15, 'rgba(215,220,215,0.5)');
+  treeGrad.addColorStop(0.5, 'rgba(225,228,222,0.75)');
+  treeGrad.addColorStop(1, 'rgba(230,232,226,0.65)');
+  g.fillStyle = treeGrad;
+  g.fillRect(0, 780, W, 340);
+
+  // cover field area with snow (above road)
+  const fieldGrad = g.createLinearGradient(0, 920, 0, 1130);
+  fieldGrad.addColorStop(0, 'rgba(235,232,225,0.55)');
+  fieldGrad.addColorStop(1, 'rgba(240,238,232,0.8)');
+  g.fillStyle = fieldGrad;
+  g.fillRect(0, 920, W, 210);
+
+  // cover road verge, grass tufts and hay bales below road
+  const grad = g.createLinearGradient(0, 1300, 0, H);
   grad.addColorStop(0, 'rgba(230,228,220,0)');
-  grad.addColorStop(0.08, 'rgba(230,228,220,0.85)');
-  grad.addColorStop(0.3, 'rgba(240,238,232,0.9)');
+  grad.addColorStop(0.05, 'rgba(235,232,226,0.9)');
+  grad.addColorStop(0.2, 'rgba(240,238,232,0.92)');
   grad.addColorStop(1, 'rgba(235,232,225,0.95)');
   g.fillStyle = grad;
-  g.fillRect(0, 1330, W, H - 1330);
-  // snow patches on field area
-  g.fillStyle = 'rgba(245,242,235,0.6)';
-  g.fillRect(0, 940, W, 180);
+  g.fillRect(0, 1310, W, H - 1310);
 }
 
 // draw a full background image scaled to fill canvas with optional pan
@@ -370,12 +383,18 @@ function kisScene3(g, t) {
       g.drawImage(img, W / 2 - cw / 2 + 40, 1250 - ch / 2, cw, ch);
     }
 
-    // father scraping animation
+    // father scraping animation — positioned at windshield
     const frame = Math.floor(lt * 3) % 4;
-    drawSprite(g, KIS.c01_baba_kazima, frame, 4, 350, 1310, 0.65, false);
+    drawSprite(g, KIS.c01_baba_kazima, frame, 4, 480, 1280, 0.6, false);
 
-    // breath vapor from father
-    breathVapor(g, 370, 1010, t, 42);
+    // son watching from behind
+    if (KIS.c02_ogul_kos) {
+      drawSprite(g, KIS.c02_ogul_kos, 0, 4, 280, 1340, 0.45, false);
+    }
+
+    // breath vapor from father and son
+    breathVapor(g, 500, 1000, t, 42);
+    breathVapor(g, 290, 1080, t, 43);
 
     blueHour(g, 0.15);
     lampLight(g, 155, 850, 500);
@@ -446,14 +465,16 @@ function kisScene5(g, t) {
   const ppm = 200;
 
   if (lt < 1.5 || (lt > 3.5 && lt < 5.0)) {
-    // Over-shoulder driving view
-    const frameIdx = (lt > 3.5) ? 1 : 0; // normal then tense
+    // Over-shoulder driving view — fill entire canvas
+    const frameIdx = (lt > 3.5) ? 1 : 0;
     if (KIS.c16_baba) {
       const img = KIS.c16_baba;
       const fw = img.width / 2;
-      const scale = W / fw;
-      const dh = img.height * scale;
-      g.drawImage(img, frameIdx * fw, 0, fw, img.height, 0, H / 2 - dh / 2 + 100, W, dh);
+      const fh = img.height;
+      const scale = Math.max(W / fw, H / fh);
+      const dw = fw * scale, dh = fh * scale;
+      const dx = (W - dw) / 2, dy = (H - dh) / 2;
+      g.drawImage(img, frameIdx * fw, 0, fw, fh, dx, dy, dw, dh);
     }
     drawSnow(g, t, 60, 0.5);
   } else {
@@ -626,7 +647,7 @@ function kisScene8(g, t) {
   // celebration sprites (standing, behind where car was)
   if (lt > 1.0) {
     const celFrame = Math.floor((lt - 1.0) * 3) % 4;
-    drawSprite(g, KIS.c15_sevinc, celFrame, 4, 700, 1340, 0.5, false);
+    drawSprite(g, KIS.c15_sevinc, celFrame, 4, 700, 1380, 0.5, false);
   }
 
   // victory flash
@@ -664,15 +685,14 @@ function kisScene9(g, t) {
     });
   }
 
-  // boy jumping out and running (after car stops)
+  // boy jumping out and running (after car stops) — start ahead of car
   if (lt > 3.0) {
     const runLt = lt - 3.0;
-    const boyX = 500 + runLt * 120;
+    const boyX = 720 + runLt * 130;
     const frame = Math.floor(runLt * 5) % 4;
-    drawSprite(g, KIS.c02_ogul_kos, frame, 4, boyX, 1420, 0.55, false);
+    drawSprite(g, KIS.c02_ogul_kos, frame, 4, boyX, 1480, 0.5, false);
 
-    // boy's breath
-    breathVapor(g, boyX, 1140, t, 200);
+    breathVapor(g, boyX, 1210, t, 200);
   }
 
   // morning light (school scene is brighter)
@@ -699,8 +719,8 @@ function kisScene10(g, t) {
 
   // boy running from behind (toward school)
   const runLt = lt;
-  const boyScale = 0.65 - runLt * 0.04; // getting smaller as he runs away
-  const boyY = 1400 - runLt * 50; // moving up (away)
+  const boyScale = 0.65 - runLt * 0.04;
+  const boyY = 1480 - runLt * 50;
   const frame = Math.floor(runLt * 5) % 4;
   if (boyScale > 0.2) {
     drawSprite(g, KIS.c12_ogul_okula, frame, 4, W / 2 + 20, boyY, boyScale, false);
@@ -769,7 +789,7 @@ function kisScene11(g, t) {
       { col: 2, x: W / 2 + 280, label: 'OĞUL' },
     ];
 
-    const fadeIn = easeOut(seg(lt, 0, 0.6));
+    const fadeIn = easeOut(seg(lt, 0, 0.3));
     for (const p of portraits) {
       const sx = p.col * fw + inset;
       const sy = row * fh + inset;
@@ -795,7 +815,7 @@ function kisScene11(g, t) {
   }
 
   // final title
-  const kTitle = seg(lt, 0.5, 1.0);
+  const kTitle = seg(lt, 0.1, 0.5);
   txt(g, 'KIŞ SABAHI', W / 2, 400, {
     size: 120, fill: '#ffd84a', stroke: '#1b1713', sw: 16,
     alpha: kTitle, scale: 0.8 + 0.2 * easeOutBack(kTitle), shadow: 20
@@ -803,11 +823,11 @@ function kisScene11(g, t) {
 
   txt(g, 'bir Toros hikâyesi', W / 2, 500, {
     size: 44, font: 'IXB', fill: '#fff', stroke: '#1b1713', sw: 8,
-    alpha: seg(lt, 0.8, 1.2)
+    alpha: seg(lt, 0.3, 0.6)
   });
 
   // CTA
-  const kCta = seg(lt, 1.5, 2.0);
+  const kCta = seg(lt, 1.0, 1.4);
   if (kCta > 0) {
     const pulse = 1 + 0.03 * Math.sin(t * 8);
     g.save();
@@ -859,8 +879,8 @@ function kisRender(t) {
   // cut flash at scene boundaries
   for (const [S] of KIS_SCENES) {
     const d = t - S.a;
-    if (S.a > 0 && d >= 0 && d < 0.22) {
-      ctx.fillStyle = `rgba(255,250,235,${0.75 * (1 - d / 0.22)})`;
+    if (S.a > 0 && d >= 0 && d < 0.12) {
+      ctx.fillStyle = `rgba(255,250,235,${0.35 * (1 - d / 0.12)})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
