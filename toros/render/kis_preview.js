@@ -25,7 +25,8 @@ server.listen(0, async () => {
   await page.evaluate(() => window.ready);
   const outDir = path.resolve(ROOT, 'out/kis_preview');
   fs.mkdirSync(outDir, { recursive: true });
-  for (const t of [0, 1, 2.5, 4, 5.5]) {
+  // sample one frame from each of the 11 scenes
+  for (const t of [1, 3, 7, 9, 13, 15, 19, 20, 24, 26, 30, 31, 36, 38, 42, 44, 48, 50, 53, 54, 57, 58]) {
     const b64 = await page.evaluate(t => { window.render(t); return document.getElementById('c').toDataURL('image/png').split(',')[1]; }, t);
     const fp = path.join(outDir, `t${t.toFixed(1)}.png`);
     fs.writeFileSync(fp, Buffer.from(b64, 'base64'));
