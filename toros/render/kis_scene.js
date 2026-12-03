@@ -36,18 +36,36 @@ function chromaKeyGray(img) {
 }
 
 // ------------------------------------------------------------------ sprite sheet renderer
-function drawSprite(g, img, frameIdx, cols, x, y, scale, flip) {
+// cols/rows grid: frameIdx goes left-to-right, top-to-bottom
+function drawSprite(g, img, frameIdx, cols, x, y, scale, flip, rows) {
   if (!img) return;
+  const r = rows || 1;
   const fw = img.width / cols;
-  const fh = img.height;
-  const sx = (frameIdx % cols) * fw;
-  const dw = fw * scale;
-  const dh = fh * scale;
+  const fh = img.height / r;
+  const col = frameIdx % cols;
+  const row = Math.floor(frameIdx / cols) % r;
+  const sx = col * fw, sy = row * fh;
+  const dw = fw * scale, dh = fh * scale;
   g.save();
   g.translate(x, y);
   if (flip) g.scale(-1, 1);
-  g.drawImage(img, sx, 0, fw, fh, -dw / 2, -dh, dw, dh);
+  g.drawImage(img, sx, sy, fw, fh, -dw / 2, -dh, dw, dh);
   g.restore();
+}
+
+// winter ground: cover villageWorld green areas with snow
+function winterGround(g) {
+  // cover road verge and grass with snow
+  const grad = g.createLinearGradient(0, 1250, 0, H);
+  grad.addColorStop(0, 'rgba(230,228,220,0)');
+  grad.addColorStop(0.08, 'rgba(230,228,220,0.85)');
+  grad.addColorStop(0.3, 'rgba(240,238,232,0.9)');
+  grad.addColorStop(1, 'rgba(235,232,225,0.95)');
+  g.fillStyle = grad;
+  g.fillRect(0, 1330, W, H - 1330);
+  // snow patches on field area
+  g.fillStyle = 'rgba(245,242,235,0.6)';
+  g.fillRect(0, 940, W, 180);
 }
 
 // draw a full background image scaled to fill canvas with optional pan
@@ -449,6 +467,8 @@ function kisScene5(g, t) {
       road: { asphalt: '#6a6864' }
     });
 
+    winterGround(g);
+
     // draw red Toros driving
     const camM = MK5.pos(lt) - 1.0;
     const carScreenX = W / 2 + (MK5.pos(lt) - camM) * ppm - 200;
@@ -514,6 +534,7 @@ function kisScene7(g, t) {
     mtFar: '#c8c4bc', mtNear: '#b8b4ac',
     road: { asphalt: '#6a6864' }
   });
+  winterGround(g);
 
   // stationary red car
   drawCar(g, {
@@ -590,6 +611,7 @@ function kisScene8(g, t) {
     mtFar: '#c8c4bc', mtNear: '#b8b4ac',
     road: { asphalt: '#6a6864' }
   });
+  winterGround(g);
 
   // car accelerating away to the left
   const carX = 580 - MK8.pos(lt) * ppm;
@@ -731,7 +753,7 @@ function kisScene11(g, t) {
   g.fillRect(0, 0, W, H);
   g.restore();
 
-  // blink animation (g1_goz: 3 cols x 2 rows)
+  // blink animation (g1_goz: 3 cols x 2 rows) — crop inward to hide grid lines
   if (KIS.g1_goz) {
     const img = KIS.g1_goz;
     const blinkCycle = (lt * 0.8) % 2;
@@ -739,20 +761,29 @@ function kisScene11(g, t) {
     const row = isBlinking ? 1 : 0;
     const fw = img.width / 3;
     const fh = img.height / 2;
+    const inset = 8; // crop inset to trim cell borders
 
     const portraits = [
-      { col: 0, x: W / 2 - 300, label: 'BABA' },
+      { col: 0, x: W / 2 - 280, label: 'BABA' },
       { col: 1, x: W / 2,       label: 'ANNE' },
-      { col: 2, x: W / 2 + 300, label: 'OĞUL' },
+      { col: 2, x: W / 2 + 280, label: 'OĞUL' },
     ];
 
     const fadeIn = easeOut(seg(lt, 0, 0.6));
     for (const p of portraits) {
-      const scale = 0.7;
-      const dw = fw * scale, dh = fh * scale;
+      const sx = p.col * fw + inset;
+      const sy = row * fh + inset;
+      const sw = fw - inset * 2;
+      const sh = fh - inset * 2;
+      const scale = 0.72;
+      const dw = sw * scale, dh = sh * scale;
       g.save();
       g.globalAlpha = fadeIn;
-      g.drawImage(img, p.col * fw, row * fh, fw, fh,
+      // rounded clip
+      g.beginPath();
+      g.roundRect(p.x - dw / 2 - 4, 750 - dh / 2 - 4, dw + 8, dh + 8, 16);
+      g.clip();
+      g.drawImage(img, sx, sy, sw, sh,
         p.x - dw / 2, 750 - dh / 2, dw, dh);
       g.restore();
 
