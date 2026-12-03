@@ -385,16 +385,16 @@ function kisScene3(g, t) {
 
     // father scraping animation — positioned at windshield
     const frame = Math.floor(lt * 3) % 4;
-    drawSprite(g, KIS.c01_baba_kazima, frame, 4, 480, 1280, 0.6, false);
+    drawSprite(g, KIS.c01_baba_kazima, frame, 4, 480, 1300, 0.42, false);
 
     // son watching from behind
     if (KIS.c02_ogul_kos) {
-      drawSprite(g, KIS.c02_ogul_kos, 0, 4, 280, 1340, 0.45, false);
+      drawSprite(g, KIS.c02_ogul_kos, 0, 4, 260, 1310, 0.30, false);
     }
 
     // breath vapor from father and son
-    breathVapor(g, 500, 1000, t, 42);
-    breathVapor(g, 290, 1080, t, 43);
+    breathVapor(g, 500, 1030, t, 42);
+    breathVapor(g, 270, 1110, t, 43);
 
     blueHour(g, 0.15);
     lampLight(g, 155, 850, 500);
@@ -430,11 +430,11 @@ function kisScene4(g, t) {
     // mother walking right toward car
     const anneX = 100 + lt * 160;
     const frame = Math.floor(lt * 4) % 4;
-    drawSprite(g, KIS.c03_anne_yuru, frame, 4, anneX, 1360, 0.6, false);
+    drawSprite(g, KIS.c03_anne_yuru, frame, 4, anneX, 1330, 0.43, false);
 
     // steam from teapot
-    steamCloud(g, anneX + 15, 1100, t, 77, 5, 20);
-    breathVapor(g, anneX, 1060, t, 88);
+    steamCloud(g, anneX + 15, 1120, t, 77, 5, 20);
+    breathVapor(g, anneX, 1080, t, 88);
 
     blueHour(g, 0.14);
     lampLight(g, 155, 850, 500);
@@ -557,49 +557,51 @@ function kisScene7(g, t) {
   });
   winterGround(g);
 
-  // stationary red car
-  drawCar(g, {
-    kind: 'sedan', color: 'red',
-    x: 580, gy: 1290, ppm: 200,
-    dist: 0, v: 0, t, noExhaust: true
-  });
-
   if (lt < 3.0) {
-    // Part A: Neighbors walking toward car
+    // Part A: Neighbors walking toward stationary car
+    drawCar(g, {
+      kind: 'sedan', color: 'red',
+      x: 540, gy: 1290, ppm: 200,
+      dist: 0, v: 0, t, noExhaust: true
+    });
+
     // Hasan Amca from left
     const hasanX = -100 + lt * 180;
     const hFrame = Math.floor(lt * 4) % 4;
-    drawSprite(g, KIS.c05_hasan_yuru, hFrame, 4, hasanX, 1350, 0.55, false);
-    breathVapor(g, hasanX, 1060, t, 101);
+    drawSprite(g, KIS.c05_hasan_yuru, hFrame, 4, hasanX, 1300, 0.42, false);
+    breathVapor(g, hasanX, 1030, t, 101);
 
     // Young neighbor from right
     const gencX = W + 100 - lt * 200;
     const gFrame = Math.floor(lt * 5) % 4;
-    drawSprite(g, KIS.c06_genc_yuru, gFrame, 4, gencX, 1340, 0.55, true);
+    drawSprite(g, KIS.c06_genc_yuru, gFrame, 4, gencX, 1300, 0.42, true);
   } else {
-    // Part B: Everyone pushing!
-    const pushLt = lt - 3.0;
+    // Part B: Everyone pushing from BEHIND (left/rear side)
+    // Car shifted right so pushers have room at rear
+    drawCar(g, {
+      kind: 'sedan', color: 'red',
+      x: 740, gy: 1290, ppm: 200,
+      dist: 0, v: 0, t, noExhaust: true
+    });
 
-    // pushing sprites behind the car
+    const pushLt = lt - 3.0;
     const pushFrame = Math.floor(pushLt * 3) % 4;
 
-    // Hasan pushing
-    drawSprite(g, KIS.c07_hasan_it, pushFrame, 5, 820, 1330, 0.55, false);
-    breathVapor(g, 830, 1040, t, 111);
+    // pushers at REAR of car (left side), sprites face RIGHT
+    drawSprite(g, KIS.c09_ogul_it, pushFrame, 5, 220, 1300, 0.33, false);
+    breathVapor(g, 230, 1090, t, 121);
 
-    // Young neighbor pushing
-    drawSprite(g, KIS.c08_genc_it, pushFrame, 5, 920, 1320, 0.55, false);
+    drawSprite(g, KIS.c07_hasan_it, pushFrame, 5, 290, 1295, 0.42, false);
+    breathVapor(g, 300, 1030, t, 111);
 
-    // Boy pushing (smaller, lower)
-    drawSprite(g, KIS.c09_ogul_it, pushFrame, 5, 760, 1340, 0.5, false);
-    breathVapor(g, 770, 1080, t, 121);
+    drawSprite(g, KIS.c08_genc_it, pushFrame, 5, 365, 1290, 0.42, false);
 
-    // effort lines
+    // effort lines behind pushers
     const effortAlpha = 0.3 + 0.2 * Math.sin(t * 8);
     g.strokeStyle = `rgba(255,255,255,${effortAlpha})`;
     g.lineWidth = 3;
     for (let i = 0; i < 6; i++) {
-      const ex = 650 - i * 15 - pushLt * 20;
+      const ex = 120 - i * 12 - pushLt * 15;
       const ey = 1150 + hash(i) * 150;
       g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - 40, ey); g.stroke();
     }
@@ -647,7 +649,7 @@ function kisScene8(g, t) {
   // celebration sprites (standing, behind where car was)
   if (lt > 1.0) {
     const celFrame = Math.floor((lt - 1.0) * 3) % 4;
-    drawSprite(g, KIS.c15_sevinc, celFrame, 4, 700, 1380, 0.5, false);
+    drawSprite(g, KIS.c15_sevinc, celFrame, 4, 700, 1340, 0.38, false);
   }
 
   // victory flash
@@ -690,9 +692,9 @@ function kisScene9(g, t) {
     const runLt = lt - 3.0;
     const boyX = 720 + runLt * 130;
     const frame = Math.floor(runLt * 5) % 4;
-    drawSprite(g, KIS.c02_ogul_kos, frame, 4, boyX, 1480, 0.5, false);
+    drawSprite(g, KIS.c02_ogul_kos, frame, 4, boyX, 1450, 0.35, false);
 
-    breathVapor(g, boyX, 1210, t, 200);
+    breathVapor(g, boyX, 1200, t, 200);
   }
 
   // morning light (school scene is brighter)
@@ -719,8 +721,8 @@ function kisScene10(g, t) {
 
   // boy running from behind (toward school)
   const runLt = lt;
-  const boyScale = 0.65 - runLt * 0.04;
-  const boyY = 1480 - runLt * 50;
+  const boyScale = 0.48 - runLt * 0.03;
+  const boyY = 1460 - runLt * 50;
   const frame = Math.floor(runLt * 5) % 4;
   if (boyScale > 0.2) {
     drawSprite(g, KIS.c12_ogul_okula, frame, 4, W / 2 + 20, boyY, boyScale, false);
@@ -731,8 +733,8 @@ function kisScene10(g, t) {
     const foxLt = lt - 1.5;
     const foxFrame = foxLt < 1.5 ? (foxLt < 0.8 ? 0 : 1) : 2 + Math.floor((foxLt - 1.5) * 4) % 4;
     const foxX = 180;
-    const foxY = 1550;
-    const foxScale = 0.5;
+    const foxY = 1520;
+    const foxScale = 0.25;
     drawSprite(g, KIS.c13_tilki, clamp(Math.floor(foxFrame), 0, 5), 6, foxX, foxY, foxScale, false);
   }
 
